@@ -143,6 +143,8 @@ configure_baseimage() {
     cp "${CONFIG_DIR}/hostname" "${ROOTFS_DIR}/etc/hostname"
     cp "${CONFIG_DIR}/hosts" "${ROOTFS_DIR}/etc/hosts"
     cp "${CONFIG_DIR}/fstab" "${ROOTFS_DIR}/etc/fstab"
+    cp "${CONFIG_DIR}/locale" "${ROOTFS_DIR}/etc/default/locale"
+    install -m 0755 "${CONFIG_DIR}/rc.local.bak" "${ROOTFS_DIR}/etc/rc.local.bak"
     mkdir -p "${ROOTFS_DIR}/etc/network/"
     cp "${CONFIG_DIR}/interfaces" "${ROOTFS_DIR}/etc/network/interfaces"
 
@@ -163,6 +165,10 @@ install_packages_baseimage() {
 
     if ! chroot "${ROOTFS_DIR}" apt-get install -y --no-install-recommends ${REQUIRED_IMAGE_PACKAGES}; then
         die "Failed to install packages..."
+    fi
+
+    if [[ ! -e "${ROOTFS_DIR}/usr/bin/vim" && -x "${ROOTFS_DIR}/usr/bin/vim.tiny" ]]; then
+        ln -s vim.tiny "${ROOTFS_DIR}/usr/bin/vim"
     fi
 
     log "Package installation complete..."
@@ -272,6 +278,7 @@ install_rpi_firmware() {
 # Remove build-only files and bulky metadata from the target rootfs.
 cleanup_image() {
     log "Cleaning up raspberry pi image"
+    log "Rootfs size before cleanup: $(du -sh "${ROOTFS_DIR}" 2>/dev/null | awk '{ print $1 }')"
     
     rm -f "${ROOTFS_DIR}/usr/bin/qemu-${ARCH_QEMU/-/}-static"
 
@@ -287,8 +294,20 @@ cleanup_image() {
            "${ROOTFS_DIR}/var/cache/apt/archives"/* \
            "${ROOTFS_DIR}/var/cache/apt"/*.bin \
            "${ROOTFS_DIR}/var/cache/debconf"/* \
-           "${ROOTFS_DIR}/var/log"/*
+           "${ROOTFS_DIR}/var/cache/man"/* \
+           "${ROOTFS_DIR}/var/cache/fontconfig"/* \
+           "${ROOTFS_DIR}/var/log"/* \
+           "${ROOTFS_DIR}/tmp"/* \
+           "${ROOTFS_DIR}/var/tmp"/* \
+           "${ROOTFS_DIR}/root/.cache" \
+           "${ROOTFS_DIR}/root/.bash_history" \
+           "${ROOTFS_DIR}/home/"*/.cache \
+           "${ROOTFS_DIR}/home/"*/.bash_history
 
+    find "${ROOTFS_DIR}" -xdev -type d -name __pycache__ -prune -exec rm -rf {} +
+    find "${ROOTFS_DIR}" -xdev -type f \( -name '*.pyc' -o -name '*.pyo' -o -name '*.la' -o -name '*.a' \) -delete
+
+    log "Rootfs size after cleanup: $(du -sh "${ROOTFS_DIR}" 2>/dev/null | awk '{ print $1 }')"
     log "Image cleanup complete"
 }
 
@@ -377,7 +396,7 @@ shrink_image() {
     chmod +x /tmp/pishrink.sh
 
     log "Before shrink $(du -sh ${IMAGE_NAME})"
-    if ! /tmp/pishrink.sh "${IMAGE_NAME}"; then
+    if ! /tmp/pishrink.sh -s "${IMAGE_NAME}"; then
         die "Failed to shrink image"
     fi
     log "After shrink $(du -sh ${IMAGE_NAME})"

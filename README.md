@@ -1,10 +1,38 @@
 # sash-pi
 
-Minimal Raspberry Pi 4B image builder.
+Minimal Raspberry Pi 4 Model B image builder.
 
-The image is intended for one job: boot a Raspberry Pi 4B into a terminal-only
-Debian system with SSH. There is no GUI. The build uses Docker, debootstrap,
-Raspberry Pi kernel/firmware packages, and PiShrink.
+The image is intended for one job: boot a Raspberry Pi 4 Model B into a
+terminal-only Debian system with SSH. There is no GUI. The build uses Docker,
+debootstrap, Raspberry Pi kernel/firmware packages, and PiShrink.
+
+## Supported Models
+
+Supported:
+
+```text
+Raspberry Pi 4 Model B
+```
+
+Not supported by default:
+
+```text
+Raspberry Pi 5
+Raspberry Pi 3 and older
+Raspberry Pi Zero / Zero 2
+32-bit Raspberry Pi OS style boots
+```
+
+Not validated:
+
+```text
+Raspberry Pi 400
+Raspberry Pi Compute Module 4
+```
+
+This project is intentionally tuned for Raspberry Pi 4 Model B with a 64-bit
+kernel. Cleanup removes non-Pi4 kernel module trees, so supporting another
+board should be treated as a deliberate port.
 
 ## Requirements
 
@@ -37,7 +65,8 @@ build/build.log
 ```
 
 Each build removes the previous image and build log before starting. PiShrink
-always runs after the image is created.
+always runs after the image is created. The build uses PiShrink with `-s`, so
+it shrinks the image without adding first-boot auto-expand logic.
 
 ## Login
 
@@ -72,7 +101,7 @@ Common options:
 ```bash
 IMAGE_NAME=${IMAGE_NAME:-build/sash-pi-minimal.img}
 BUILD_LOG=${BUILD_LOG:-build/build.log}
-IMG_SIZE=${IMG_SIZE:-300}
+IMG_SIZE=${IMG_SIZE:-500}
 BOOT_SIZE_MIB=${BOOT_SIZE_MIB:-64}
 IMAGE_USER=${IMAGE_USER:-sash}
 WIFI_SSID=
@@ -136,7 +165,9 @@ hostname                target hostname
 hosts                   target hosts file
 interfaces              base ifupdown network config
 interfaces-wlan0        optional Wi-Fi interface config
+locale                  copied to /etc/default/locale
 password                root and user password source
+rc.local.bak            compatibility file for Raspberry Pi tooling
 sshd.conf               SSH hardening/drop-in config
 wpa_supplicant.conf     base Wi-Fi supplicant config
 ```
@@ -155,16 +186,36 @@ Runtime packages are defined in `src/consts.sh`.
 Base image packages:
 
 ```text
-systemd-sysv ifupdown isc-dhcp-client openssh-server
+systemd-sysv ifupdown isc-dhcp-client openssh-server parted vim-tiny
 ```
 
 Raspberry Pi boot packages:
 
 ```text
-raspberrypi-bootloader raspberrypi-kernel
+raspberrypi-bootloader raspberrypi-kernel raspi-config
 ```
 
 Wi-Fi packages are added only when Wi-Fi credentials are set.
+
+## Cleanup Behavior
+
+The cleanup step keeps apt/dpkg usable and preserves Raspberry Pi bootloader
+and `/boot` payloads.
+
+It removes rootfs-only weight such as:
+
+```text
+build-only qemu binary
+documentation, man pages, info pages
+locales and bash completion
+apt package lists and package archives
+debconf, man, fontconfig, log, tmp, and shell-history caches
+Python __pycache__, .pyc, and .pyo files
+static libraries and libtool .la files
+non-Pi4 kernel module trees such as bcm2712, v7, and v6
+```
+
+Do not delete bootloader files or `/boot` payloads as part of normal cleanup.
 
 ## Flashing
 
