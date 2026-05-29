@@ -1,0 +1,13 @@
+[Unit]
+Description=Sash Pi boot banner
+After=local-fs.target
+Before=getty.target ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sash-pi-boot-banner
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
