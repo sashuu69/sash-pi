@@ -130,28 +130,6 @@ check_required_config_files() {
     log "Config files verification complete..."
 }
 
-# Validate package-owned files before installing optional features.
-check_required_package_files() {
-    log "Verifying if required package files are present..."
-
-    if [[ ! -d "${PACKAGES_DIR}" ]]; then
-        die "Missing packages directory..."
-    fi
-
-    local missing_files=()
-    for package_file in ${REQUIRED_PACKAGE_FILES}; do
-        if [[ ! -f "${PACKAGES_DIR}/${package_file}" ]]; then
-            missing_files+=("${package_file}")
-        fi
-    done
-
-    if (( ${#missing_files[@]} )); then
-        die "Missing required package files: ${missing_files[*]}"
-    fi
-
-    log "Package files verification complete..."
-}
-
 # Copy base OS config and finish debootstrap's second stage.
 configure_baseimage() {
     log "Configuring base image..."
@@ -161,7 +139,6 @@ configure_baseimage() {
     fi
 
     check_required_config_files
-    check_required_package_files
 
     cp "${CONFIG_DIR}/hostname" "${ROOTFS_DIR}/etc/hostname"
     cp "${CONFIG_DIR}/hosts" "${ROOTFS_DIR}/etc/hosts"
@@ -257,21 +234,6 @@ optimize_boot() {
         2>/dev/null || true
 
     log "Boot path optimization complete..."
-}
-
-# Install a small console banner shown during boot.
-configure_boot_banner() {
-    log "Configuring boot banner..."
-
-    mkdir -p "${ROOTFS_DIR}/usr/local/sbin" "${ROOTFS_DIR}/etc/systemd/system"
-    install -m 0755 "${PACKAGES_DIR}/sash-pi-boot-banner/sash-pi-boot-banner" "${ROOTFS_DIR}/usr/local/sbin/sash-pi-boot-banner"
-    install -m 0644 "${PACKAGES_DIR}/sash-pi-boot-banner/sash-pi-boot-banner.service" "${ROOTFS_DIR}/etc/systemd/system/sash-pi-boot-banner.service"
-
-    if ! chroot "${ROOTFS_DIR}" systemctl enable sash-pi-boot-banner.service; then
-        die "Failed to enable boot banner service..."
-    fi
-
-    log "Boot banner configured..."
 }
 
 # Add Raspberry Pi firmware/kernel packages and boot partition files.
@@ -439,7 +401,6 @@ main() {
     configure_ssh_access
     configure_wifi
     optimize_boot
-    configure_boot_banner
     install_rpi_firmware
     cleanup_image
     create_image

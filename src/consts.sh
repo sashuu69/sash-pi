@@ -17,11 +17,9 @@ DEBIAN_MIRROR=https://deb.debian.org/debian
 FIRMWARE_URL=https://raw.githubusercontent.com/raspberrypi/firmware/master/boot
 
 CONFIG_DIR=${CONFIG_DIR:-./src/configs}
-PACKAGES_DIR=${PACKAGES_DIR:-./src/packages}
 
 REQUIRED_HOST_PACKAGES="qemu-user-static binfmt-support debootstrap dosfstools parted kpartx lsb-release ca-certificates e2fsprogs kpartx rsync curl gnupg"
 REQUIRED_CONFIG_FILES="hostname hosts fstab interfaces config.txt cmdline.txt password sshd.conf wpa_supplicant.conf"
-REQUIRED_PACKAGE_FILES="sash-pi-boot-banner/sash-pi-boot-banner sash-pi-boot-banner/sash-pi-boot-banner.service"
 REQUIRED_IMAGE_PACKAGES="systemd-sysv ifupdown isc-dhcp-client openssh-server"
 REQUIRED_BOOTLOADER_PACKAGES="raspberrypi-bootloader raspberrypi-kernel"
 

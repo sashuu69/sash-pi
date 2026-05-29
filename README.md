@@ -148,24 +148,6 @@ Boot choices currently made by the default configs:
 - `/boot` is not mounted during boot. Run `mount /boot` manually if needed.
 - Serial console is disabled. HDMI tty and SSH remain enabled.
 
-## Packages
-
-Feature packages live under:
-
-```text
-src/packages/
-```
-
-Current package:
-
-```text
-src/packages/sash-pi-boot-banner/
-```
-
-It installs a small systemd oneshot service that prints a boot banner to the
-console with the project name, repo link, target, hostname, kernel, arch, boot
-time, IP status, and login user.
-
 ## Package Lists
 
 Runtime packages are defined in `src/consts.sh`.
